@@ -1,14 +1,13 @@
 .cal-legend { display: flex; gap: 13px; flex-wrap: wrap; margin: 2px 0 18px; font-size: 11px; color: var(--ink-soft); }
 .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
 
-.cal-ic-trip { color: var(--cal-trip); }
-.cal-ic-actividad { color: var(--cal-actividad); }
-.cal-ic-fecha { color: var(--cal-fecha); }
-.cal-ic-cumple { color: var(--cal-cumple); }
-.cal-ic-pago { color: var(--cal-pago); }
-.cal-ic-reserva { color: var(--cal-reserva); }
-.cal-ic-otro { color: var(--cal-otro); }
-.cal-ic-lugar { color: var(--cal-lugar); }
+.cal-ic-andy { color: var(--owner-andy); }
+.cal-ic-marjorie { color: var(--owner-marjorie); }
+.cal-ic-juntos { color: var(--owner-juntos); }
+.cal-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.cal-dot-andy { background: var(--owner-andy); }
+.cal-dot-marjorie { background: var(--owner-marjorie); }
+.cal-dot-juntos { background: var(--owner-juntos); }
 
 .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .cal-header .btn-text { display: inline-flex; align-items: center; gap: 2px; }

@@ -32,14 +32,10 @@
   --on-primary: #FFFDF8;
   --shadow: rgba(35, 69, 36, 0.10);
 
-  --cal-trip: var(--forest);
-  --cal-actividad: var(--sky);
-  --cal-fecha: var(--terracotta);
-  --cal-cumple: var(--red);
-  --cal-pago: var(--mustard);
-  --cal-reserva: var(--sky);
-  --cal-otro: var(--gray);
-  --cal-lugar: var(--sky);
+  /* Color de cada evento según a quién pertenece */
+  --owner-andy: #2F6F9F;      /* azul */
+  --owner-marjorie: #A8456B;  /* rosa vino */
+  --owner-juntos: var(--forest);
 
   --radius-sm: 12px;
   --radius-md: 18px;
