@@ -4,7 +4,7 @@ import { useApp } from '../state/AppState'
 import './PendientesPage.css'
 
 export default function PendientesPage() {
-  const { todos, currentUser, openSheet } = useApp()
+  const { todos, toast, currentUser, openSheet } = useApp()
   const [filter, setFilter] = useState('pendientes')
   const [text, setText] = useState('')
 
@@ -19,8 +19,10 @@ export default function PendientesPage() {
 
   async function quickAdd() {
     if (!text.trim()) return
-    await todos.add({ text: text.trim(), assignedTo: currentUser || 'Ambos', done: false, doneAt: null })
-    setText('')
+    try {
+      await todos.add({ text: text.trim(), assignedTo: currentUser || 'Ambos', done: false, doneAt: null })
+      setText('')
+    } catch { toast('No se pudo guardar la tarea. Intenta de nuevo.') }
   }
 
   return (

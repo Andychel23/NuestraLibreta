@@ -4,7 +4,7 @@ import { fmtDate } from '../lib/dates'
 import './PendientesSection.css'
 
 export default function PendientesSection() {
-  const { todos, trips, currentUser, openSheet } = useApp()
+  const { todos, toast, trips, currentUser, openSheet } = useApp()
   const [filter, setFilter] = useState('pendientes')
   const [text, setText] = useState('')
 
@@ -19,8 +19,10 @@ export default function PendientesSection() {
 
   async function quickAdd() {
     if (!text.trim()) return
-    await todos.add({ text: text.trim(), assignedTo: currentUser || 'Ambos', tripId: null, dueDate: null, done: false, doneAt: null })
-    setText('')
+    try {
+      await todos.add({ text: text.trim(), assignedTo: currentUser || 'Ambos', tripId: null, dueDate: null, done: false, doneAt: null })
+      setText('')
+    } catch { toast('No se pudo guardar la tarea. Intenta de nuevo.') }
   }
 
   const tripName = (tripId) => trips.items.find(t => t.id === tripId)?.name
