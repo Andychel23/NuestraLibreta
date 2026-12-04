@@ -13,7 +13,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/apple-touch-icon-am.png'],
+      includeAssets: ['icons/apple-touch-icon-am.png', 'favicon.svg', 'icons/favicon-32.png'],
       manifest: {
         name: 'Nuestra Libreta — Andy & Marjorie',
         short_name: 'Nuestra Libreta',
