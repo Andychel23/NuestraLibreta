@@ -84,3 +84,41 @@ export function buildWeekDays(date) {
     return day
   })
 }
+
+// Suma `n` meses a una fecha manteniendo el día; si el mes no tiene ese día
+// (ej. 31 en febrero) usa el último día del mes.
+function addMonthsClamped(base, n) {
+  const y = base.getFullYear(), m = base.getMonth() + n, day = base.getDate()
+  const last = new Date(y, m + 1, 0).getDate()
+  return new Date(y, m, Math.min(day, last))
+}
+
+// Fechas de inicio de un evento (que puede repetirse) dentro de [from, to].
+// repeat: 'none' | 'weekly' | 'monthly' | 'yearly'. Nunca antes de la fecha original.
+export function occurrencesBetween(dateStr, repeat, from, to) {
+  const start = toDate(dateStr)
+  if (!start) return []
+  if (!repeat || repeat === 'none') return start >= from && start <= to ? [start] : []
+  const out = []
+  if (repeat === 'weekly') {
+    const d = new Date(start)
+    if (d < from) d.setDate(d.getDate() + Math.floor((from - d) / (7 * 86400000)) * 7)
+    for (let guard = 0; d <= to && guard < 1000; guard++) {
+      if (d >= from) out.push(new Date(d))
+      d.setDate(d.getDate() + 7)
+    }
+    return out
+  }
+  const step = repeat === 'monthly' ? 1 : 12
+  let i = 0
+  if (start < from) {
+    const months = (from.getFullYear() - start.getFullYear()) * 12 + from.getMonth() - start.getMonth()
+    i = Math.max(0, Math.floor(months / step) - 1)
+  }
+  for (let guard = 0; guard < 1000; guard++, i++) {
+    const d = addMonthsClamped(start, i * step)
+    if (d > to) break
+    if (d >= from) out.push(d)
+  }
+  return out
+}

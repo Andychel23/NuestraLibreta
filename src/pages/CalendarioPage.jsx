@@ -2,18 +2,24 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IconChevronLeft, IconChevronRight, IconPlane, IconMapPin } from '@tabler/icons-react'
 import { useApp } from '../state/AppState'
-import { MONTH_NAMES, WEEKDAY_LABELS, buildMonthGrid, buildWeekDays, nextOccurrence, daysUntil, toDate } from '../lib/dates'
-import { EVENT_TYPE_MAP, CAL_LEGEND } from '../lib/constants'
+import { MONTH_NAMES, WEEKDAY_LABELS, buildMonthGrid, buildWeekDays, occurrencesBetween, daysBetween, daysUntil, toDate } from '../lib/dates'
+import { EVENT_TYPE_MAP, EVENT_OWNERS, eventRepeat, ownerColor } from '../lib/constants'
+import { fmtMoney } from '../lib/money'
 import Sheet from '../components/Sheet'
 import './CalendarioPage.css'
 
 function ymdLocal(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
-// Junta viajes, eventos e itinerarios en un mapa { 'YYYY-MM-DD': [ev, ev, ...] }
-function useAllEvents() {
+// Junta viajes, eventos e itinerarios en un mapa { 'YYYY-MM-DD': [ev, ev, ...] }.
+// Los eventos que se repiten se generan para un rango de años alrededor del mes
+// que se está viendo (y de hoy), así siempre aparecen al navegar el calendario.
+function useAllEvents(viewYear) {
   const { trips, events, places } = useApp()
 
   return useMemo(() => {
+    const nowYear = new Date().getFullYear()
+    const from = new Date(Math.min(viewYear, nowYear) - 1, 0, 1)
+    const to = new Date(Math.max(viewYear, nowYear) + 1, 11, 31)
     const map = {}
     const add = (dateStr, ev) => { if (!map[dateStr]) map[dateStr] = []; map[dateStr].push(ev) }
 
@@ -23,37 +29,46 @@ function useAllEvents() {
       const end = t.dateTo ? toDate(t.dateTo) : start
       let cur = new Date(start), guard = 0
       while (cur <= end && guard < 60) {
-        add(ymdLocal(cur), { id: `trip-${t.id}-${guard}`, color: 'trip', icon: IconPlane, label: t.name, sub: t.destination, kind: 'trip', refId: t.id })
+        add(ymdLocal(cur), { id: `trip-${t.id}-${guard}`, group: `trip-${t.id}`, color: 'juntos', icon: IconPlane, label: t.name, sub: t.destination, kind: 'trip', refId: t.id })
         cur.setDate(cur.getDate() + 1); guard++
       }
       ;(t.itinerary || []).forEach((it, idx) => {
         if (!it.date) return
-        add(it.date, { id: `it-${t.id}-${idx}`, color: 'actividad', icon: EVENT_TYPE_MAP.actividad.icon, label: it.title, sub: t.name, time: it.time, kind: 'itinerario', refId: t.id })
+        add(it.date, { id: `it-${t.id}-${idx}`, color: 'juntos', icon: EVENT_TYPE_MAP.actividad.icon, label: it.title, sub: t.name, time: it.time, kind: 'itinerario', refId: t.id })
       })
     })
 
     events.items.forEach(ev => {
       if (!ev.date) return
-      const next = nextOccurrence(ev.date, ev.recurring)
       const type = EVENT_TYPE_MAP[ev.type] || EVENT_TYPE_MAP.otro
-      add(ymdLocal(next), { id: `ev-${ev.id}`, color: type.color, icon: type.icon, label: ev.title, time: ev.time, kind: 'evento', refId: ev.id, recurring: ev.recurring })
+      const span = ev.dateTo ? Math.min(Math.max(daysBetween(ev.date, ev.dateTo), 0), 60) : 0
+      const sub = ev.amount != null && ev.amount !== '' ? fmtMoney(ev.amount) : ''
+      occurrencesBetween(ev.date, eventRepeat(ev), from, to).forEach((start, n) => {
+        for (let i = 0; i <= span; i++) {
+          const d = new Date(start); d.setDate(d.getDate() + i)
+          add(ymdLocal(d), {
+            id: `ev-${ev.id}-${n}-${i}`, group: `ev-${ev.id}`, color: ownerColor(ev.owner), icon: type.icon,
+            label: ev.title, sub, time: i === 0 && !ev.allDay ? ev.time : '', kind: 'evento', refId: ev.id,
+          })
+        }
+      })
     })
 
     places.items.forEach(p => {
       if (p.status === 'pendiente' && p.plannedDate) {
-        add(p.plannedDate, { id: `pl-${p.id}`, color: 'lugar', icon: IconMapPin, label: p.name, sub: p.city, kind: 'lugar', refId: p.id })
+        add(p.plannedDate, { id: `pl-${p.id}`, color: 'juntos', icon: IconMapPin, label: p.name, sub: p.city, kind: 'lugar', refId: p.id })
       }
     })
 
     return map
-  }, [trips.items, events.items, places.items])
+  }, [trips.items, events.items, places.items, viewYear])
 }
 
 export default function CalendarioPage() {
   const [view, setView] = useState('mes') // mes | semana | agenda
   const [cursor, setCursor] = useState(new Date())
   const [dayModal, setDayModal] = useState(null) // { dateStr, list }
-  const evMap = useAllEvents()
+  const evMap = useAllEvents(cursor.getFullYear())
   const { openSheet, places, events } = useApp()
   const nav = useNavigate()
 
@@ -85,7 +100,14 @@ export default function CalendarioPage() {
       if (days >= 0 && days <= 90) list.forEach(ev => rows.push({ ...ev, dateStr, d, days }))
     })
     rows.sort((a, b) => a.d - b.d)
-    return rows.slice(0, 10)
+    // Un evento que se repite o dura varios días aparece solo una vez (la más próxima)
+    const seen = new Set()
+    return rows.filter(r => {
+      const key = r.group || r.id
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    }).slice(0, 10)
   }, [evMap])
 
   function openDay(dateStr) {
@@ -110,10 +132,7 @@ export default function CalendarioPage() {
       </div>
 
       <div className="cal-legend">
-        {CAL_LEGEND.map(l => {
-          const Icon = l.icon
-          return <span key={l.color}><Icon size={13} stroke={2} className={`cal-ic cal-ic-${l.color}`} />{l.label}</span>
-        })}
+        {EVENT_OWNERS.map(o => <span key={o.id}><i className={`cal-dot cal-dot-${o.color}`} />{o.label}</span>)}
       </div>
 
       {view === 'mes' && (

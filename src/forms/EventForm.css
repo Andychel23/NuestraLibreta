@@ -1,0 +1,24 @@
+.event-form { --oc: var(--owner-juntos); }
+.event-form.owner-andy { --oc: var(--owner-andy); }
+.event-form.owner-marjorie { --oc: var(--owner-marjorie); }
+
+.event-form .owner-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.event-form .owner-picker button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 13px; font-weight: 600; padding: 10px 6px; border-radius: 10px;
+  border: 0.5px solid var(--line); background: var(--surface-2); color: var(--ink-soft);
+  cursor: pointer; transition: 0.15s;
+}
+.event-form .owner-picker button.owner-andy { --c: var(--owner-andy); }
+.event-form .owner-picker button.owner-marjorie { --c: var(--owner-marjorie); }
+.event-form .owner-picker button.owner-juntos { --c: var(--owner-juntos); }
+.event-form .owner-picker button svg { color: var(--c); }
+.event-form .owner-picker button.sel { background: var(--c); border-color: var(--c); color: var(--on-primary); }
+.event-form .owner-picker button.sel svg { color: var(--on-primary); }
+
+.event-form .type-picker button { display: inline-flex; align-items: center; gap: 6px; }
+.event-form .type-picker button svg { color: var(--oc); }
+.event-form .type-picker button.sel { background: var(--oc); border-color: var(--oc); color: var(--on-primary); }
+.event-form .type-picker button.sel svg { color: var(--on-primary); }
+.event-form .type-picker button.more-btn { background: transparent; border-style: dashed; color: var(--ink-soft); }
+.event-form .type-picker button.more-btn svg { color: var(--ink-soft); }
